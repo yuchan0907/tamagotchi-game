@@ -1,46 +1,28 @@
-"""게임 규칙 파일 (화면과 무관한 부분임).
-
-이 파일에는 "게임이 진행되는 방식"이 들어 있음.
-- 새 게임 시작
-- 선택지 뽑기
-- 선택했을 때 스테이터스/상태 변화
-- 계절/나이 흐름
-- 엔딩 판정
-
-게임의 현재 상태는 game 딕셔너리 하나에 모아서 관리함.
-"""
-
 import random
 
 from data import (
     CHOICES, ENDING_IMAGES, INITIAL_STATS, MAX_AGE, SEASONS, STAT_MAX, STAT_NAMES, STATUSES,
 )
 
-# 게임의 현재 상태를 담는 딕셔너리 (new_game() 호출 시 채워짐)
+
 game = {}
 
 
-# ----------------------------------------------------------------------
-# 1. 새 게임
-# ----------------------------------------------------------------------
 def new_game():
     game.clear()
-    game["stats"] = dict(INITIAL_STATS)   # 건강, 행복, 친밀도 (복사본)
-    game["statuses"] = {}                 # 상태창: {"감기": 남은 턴 수, ...}
-    game["age"] = 0                       # 나이
-    game["season"] = 0                    # 0=봄, 1=여름, 2=가을, 3=겨울
-    game["turn"] = 0                      # 지금까지 진행한 턴 수
-    game["history"] = []                  # 엔딩 후 돌아보기용 기록
-    game["shown_fixed"] = []              # 이미 나온 "나이 고정" 선택지 id
-    game["last_id"] = ""                  # 바로 직전에 나온 선택지 id
-    game["ending"] = ""                   # 엔딩 키 ("" 이면 아직 게임 중임)
-    game["choice"] = None                 # 지금 화면에 나온 선택지
+    game["stats"] = dict(INITIAL_STATS)
+    game["statuses"] = {}
+    game["age"] = 0
+    game["season"] = 0
+    game["turn"] = 0
+    game["history"] = []
+    game["shown_fixed"] = []
+    game["last_id"] = ""
+    game["ending"] = ""
+    game["choice"] = None
     pick_next_choice()
 
 
-# ----------------------------------------------------------------------
-# 2. 작은 도우미 함수들
-# ----------------------------------------------------------------------
 def change_stat(stat, delta):
     """스테이터스를 delta만큼 변경함. (0~10 범위 유지)"""
     value = game["stats"][stat] + delta
@@ -78,14 +60,14 @@ def pet_image_name():
     위에 있는 조건일수록 우선순위가 높음.
     새 상태를 추가했다면 여기에 한 줄을 추가하여 이미지를 연결함.
     """
-    # 엔딩이 났다면 엔딩 이미지 사용
+
     if game["ending"] != "":
         return ENDING_IMAGES[game["ending"]]
 
     statuses = game["statuses"]
     stats = game["stats"]
 
-    # 상태창의 상태가 우선임
+
     if "부상" in statuses:
         return "injured"
     if "감기" in statuses:
@@ -99,7 +81,7 @@ def pet_image_name():
     if "배부름" in statuses:
         return "full"
 
-    # 다음은 스테이터스 기준
+
     if stats["health"] <= 3:
         return "sick"
     if stats["happiness"] <= 3:
@@ -107,7 +89,7 @@ def pet_image_name():
     if stats["happiness"] >= 7:
         return "happy"
 
-    # 아무 상태도 없으면 나이에 맞는 기본 모습 사용
+
     if game["age"] <= 1:
         return "puppy"
     if game["age"] >= 7:
@@ -115,33 +97,30 @@ def pet_image_name():
     return "normal"
 
 
-# ----------------------------------------------------------------------
-# 3. 선택지 뽑기
-# ----------------------------------------------------------------------
 def can_appear(choice):
     """이 선택지가 지금 나올 수 있는지 검사함. (True / False)"""
-    # 나이 고정 선택지는 일반 추첨에서 제외
+
     if "fixed_age" in choice:
         return False
 
-    # 방금 나온 선택지는 연속으로 나오지 않게 제외
+
     if choice["id"] == game["last_id"]:
         return False
 
-    # 나이 조건
+
     if "min_age" in choice and game["age"] < choice["min_age"]:
         return False
 
-    # 계절 조건
+
     if "seasons" in choice and season_name() not in choice["seasons"]:
         return False
 
-    # 꼭 있어야 하는 상태 (.get(키, 기본값): 키가 없으면 기본값 사용함)
+
     for name in choice.get("requires", []):
         if name not in game["statuses"]:
             return False
 
-    # 있으면 안 되는 상태
+
     for name in choice.get("forbids", []):
         if name in game["statuses"]:
             return False
@@ -151,7 +130,7 @@ def can_appear(choice):
 
 def pick_next_choice():
     """다음에 보여줄 선택지를 정하여 game["choice"]에 저장함."""
-    # 1) 이번 나이에 고정으로 나와야 하는 선택지가 있으면 먼저 보여줌
+
     for choice in CHOICES:
         if choice.get("fixed_age") == game["age"]:
             if choice["id"] not in game["shown_fixed"]:
@@ -160,7 +139,7 @@ def pick_next_choice():
                 game["last_id"] = choice["id"]
                 return
 
-    # 2) 나올 수 있는 선택지를 모은 뒤 그중 하나를 무작위로 뽑음
+
     candidates = []
     for choice in CHOICES:
         if can_appear(choice):
@@ -171,12 +150,9 @@ def pick_next_choice():
     game["last_id"] = chosen["id"]
 
 
-# ----------------------------------------------------------------------
-# 4. 선택지를 골랐을 때 (한 턴 진행)
-# ----------------------------------------------------------------------
 def add_status(name, turns, log):
     """상태창에 상태를 추가함. (이미 있으면 남은 턴을 덮어씀)"""
-    # 예방접종 상태에서는 감기에 걸리지 않음
+
     if name == "감기" and "예방접종" in game["statuses"]:
         log.append("예방접종 덕분에 '감기'를 막았다!")
         return
@@ -185,7 +161,7 @@ def add_status(name, turns, log):
 
 def apply_status_effects(log):
     """상태창에 있는 모든 상태의 효과를 발동한 뒤 남은 턴을 1 감소시킴."""
-    # list(...)로 복사하여 반복하는 이유: 반복 중 딕셔너리에서 삭제하면 오류가 나기 때문임
+
     for name in list(game["statuses"]):
         for stat, delta in STATUSES[name]["per_turn"].items():
             change_stat(stat, delta)
@@ -215,7 +191,7 @@ def advance_season(log):
     """계절을 한 칸 진행하고 나이/엔딩을 처리함. 엔딩이 나면 엔딩 키를 반환함."""
     game["season"] += 1
 
-    # 겨울(3) 다음은 봄(0)이며, 이때 한 살 증가함
+
     if game["season"] >= len(SEASONS):
         game["season"] = 0
         game["age"] += 1
@@ -225,11 +201,11 @@ def advance_season(log):
 
     log.append(f"계절이 {season_name()}(으)로 바뀌었다.")
 
-    # 7살부터 계절이 바뀔 때마다 자연사 확률이 적용됨
+
     if game["age"] >= 7:
-        chance = 0.06 * (game["age"] - 6)      # 나이가 많을수록 확률 증가
+        chance = 0.06 * (game["age"] - 6)
         if game["stats"]["health"] >= 7:
-            chance = chance / 2                # 건강하면 확률 절반
+            chance = chance / 2
         if random.random() < chance:
             if game["stats"]["intimacy"] >= 7:
                 return "natural_warm"
@@ -247,17 +223,17 @@ def choose(index):
     option = game["choice"]["options"][index]
     log = []
 
-    # 1. 스테이터스 변화
+
     for stat, delta in option.get("stats", {}).items():
         change_stat(stat, delta)
 
-    # 2. 상태 제거 / 추가
+
     for name in option.get("remove", []):
-        game["statuses"].pop(name, None)      # 있으면 삭제하고, 없으면 그대로 넘어감
+        game["statuses"].pop(name, None)
     for name, turns in option.get("add", {}).items():
         add_status(name, turns, log)
 
-    # 3. 기록 남기기 (엔딩 후 돌아보기)
+
     game["turn"] += 1
     game["history"].append({
         "turn": game["turn"],
@@ -270,10 +246,10 @@ def choose(index):
 
     result = {"text": option.get("result", ""), "log": log}
 
-    # 4. 상태 효과 발동
+
     apply_status_effects(log)
 
-    # 5. 엔딩 검사: 스테이터스 -> 계절/나이
+
     ending = check_stat_ending()
     if ending == "":
         ending = advance_season(log)

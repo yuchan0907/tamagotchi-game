@@ -1,9 +1,3 @@
-"""게임 규칙이 오류 없이 동작하는지 확인하는 테스트 파일임.
-
-실행 방법:  python test_logic.py
-(화면(tkinter) 불필요. 게임을 여러 번 자동 플레이하여 확인함.)
-"""
-
 import os
 import random
 import struct
@@ -60,11 +54,11 @@ def play_one_game():
         number_of_options = len(game["choice"]["options"])
         game_logic.choose(random.randrange(number_of_options))
 
-        # 스테이터스는 항상 0~10 범위여야 함
+
         for value in game["stats"].values():
             assert 0 <= value <= STAT_MAX
 
-        # 어떤 상황에서도 존재하는 이미지 이름이 반환되어야 함
+
         assert game_logic.pet_image_name() in IMAGE_NAMES
 
         count += 1

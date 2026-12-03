@@ -10,14 +10,12 @@ MAX_AGE = 10
 
 INITIAL_STATS = {"health": 7, "happiness": 5, "intimacy": 3}
 
-
 IMAGE_NAMES = [
     "puppy", "normal", "senior",
     "happy", "sad", "sick", "hungry", "full", "excited",
     "injured", "depressed",
     "ending_good", "ending_angel", "ending_lonely",
 ]
-
 
 ENDING_IMAGES = {
     "sick": "ending_angel",
@@ -27,7 +25,6 @@ ENDING_IMAGES = {
     "natural_lonely": "ending_angel",
     "ten_years": "ending_good",
 }
-
 
 STATUSES = {
     "배부름": {
@@ -64,7 +61,6 @@ STATUSES = {
     },
 }
 
-
 ENDINGS = {
 
     "sick": {
@@ -100,7 +96,6 @@ ENDINGS = {
                 "눈빛만 봐도 서로의 마음을 알 수 있다.",
     },
 }
-
 
 CHOICES = [
 

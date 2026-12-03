@@ -8,7 +8,6 @@ from data import CHOICES, ENDING_IMAGES, ENDINGS, IMAGE_NAMES, STAT_MAX, STATUSE
 
 IMAGE_FOLDER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "images")
 
-
 def test_data():
     """data.py에 오타가 없는지 검사함."""
     ids = []
@@ -28,7 +27,6 @@ def test_data():
     assert len(ids) == len(set(ids)), "선택지 id 중복됨"
     print("data.py 검사 통과")
 
-
 def test_images():
     """이미지 파일의 존재 여부, PNG 형식, 160x160 크기를 검사함."""
     for name in IMAGE_NAMES:
@@ -45,7 +43,6 @@ def test_images():
         assert ENDING_IMAGES[key] in IMAGE_NAMES, f"'{key}' 엔딩의 이미지 이름 누락됨"
     print("이미지 검사 통과")
 
-
 def play_one_game():
     """무작위로 선택지를 골라 엔딩까지 한 판 플레이함."""
     game_logic.new_game()
@@ -54,22 +51,18 @@ def play_one_game():
         number_of_options = len(game["choice"]["options"])
         game_logic.choose(random.randrange(number_of_options))
 
-
         for value in game["stats"].values():
             assert 0 <= value <= STAT_MAX
-
 
         assert game_logic.pet_image_name() in IMAGE_NAMES
 
         count += 1
         assert count < 500, "게임이 끝나지 않음"
 
-
 def test_play():
     for i in range(2000):
         play_one_game()
     print("2000판 자동 플레이 통과")
-
 
 test_data()
 test_images()
